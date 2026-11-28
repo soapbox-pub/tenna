@@ -51,7 +51,7 @@ export function NsitePermissionPrompt({
     />
   );
 
-  if (prompt.type === 'requestPublicKey') {
+  if (prompt.type === 'connect') {
     return <AccountPrompt identity={identity} artwork={artwork} onResolve={onResolve} />;
   }
 
@@ -89,7 +89,7 @@ export function NsitePermissionPrompt({
 }
 
 /**
- * `window.nostr.requestPublicKey()`: the user gives the site one of the
+ * `window.nostr.connect()`: the user gives the site one of the
  * accounts signed in to Tenna.
  *
  * Always asked, and never remembered, because it is not a permission but a

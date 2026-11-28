@@ -979,23 +979,31 @@ ${options.fetch ? nappFetchImplementation() : ''}${notifications}${periodicSync}
     var provider = signer(null);
 
     /**
-     * Din's two additions to NIP-07, for a client that holds its accounts
-     * itself: \`requestPublicKey()\` has the user give the site an account
-     * (one of those signed in to Tenna) and resolves with its key, and
-     * \`getSigner(pubkey)\` resolves without asking with a signer that
-     * always acts as an account the site holds, whatever Tenna switches to,
-     * or rejects with NotFoundError. Feature-detected with
-     * \`'getSigner' in window.nostr\`.
+     * Din's additions to NIP-07 (its docs/window-nostr.md), for a client
+     * that holds its accounts itself: \`connect()\` has the user give the
+     * site an account (one of those signed in to Tenna) and resolves with a
+     * signer for it, \`getSigner(pubkey)\` resolves without asking with a
+     * signer for an account the site holds, or rejects with NotFoundError,
+     * and \`disconnect(pubkey)\` lets one go without asking. A signer always
+     * acts as its account, whatever Tenna switches to, and its
+     * \`getPublicKey()\` is answered here, from the key it was made with.
+     * Feature-detected with \`'connect' in window.nostr\`.
      */
-    provider.requestPublicKey = function() {
-      return rpc('nostr.requestPublicKey', {});
+    provider.connect = function() {
+      return rpc('nostr.connect', {}).then(function(picked) {
+        return signer(String(picked));
+      });
     };
 
     provider.getSigner = function(key) {
-      var account = String(key);
+      var account = String(key).toLowerCase();
       return rpc('nostr.getSigner', { pubkey: account }).then(function() {
         return signer(account);
       });
+    };
+
+    provider.disconnect = function(key) {
+      return rpc('nostr.disconnect', { pubkey: String(key).toLowerCase() }).then(function() {});
     };
 
     window.nostr = provider;

@@ -139,14 +139,15 @@ which has no window to inject into. [NAPP.md](NAPP.md) is the whole of what a
 site sees.
 
 **Which account.** The provider acts as whoever is signed in to Tenna, as
-NIP-07 always has. A client that holds several accounts itself uses the two
-additions Din gives websites: `requestPublicKey()`, which has the user pick one
-of Tenna's accounts for the site, and `getSigner(pubkey)`, a signer pinned to
-an account the site holds, which keeps acting as it whatever Tenna switches to.
-A site holds an account once it was opened as it or was given it that way; it
-is a record of its own (`NsiteAccounts`), kept natively on Android for the
-reason the grants are, and revoking the site in Settings takes the account
-away again.
+NIP-07 always has. A client that holds several accounts itself uses the
+additions Din gives websites: `connect()`, which has the user pick one of
+Tenna's accounts for the site and resolves with a signer for it,
+`getSigner(pubkey)`, a signer pinned to an account the site holds, which keeps
+acting as it whatever Tenna switches to, and `disconnect(pubkey)`, which gives
+one back. A site holds an account once it was opened as it or was given it
+that way; it is a record of its own (`NsiteAccounts`), kept natively on
+Android for the reason the grants are, and revoking the site in Settings, or
+its own `disconnect`, takes the account away again.
 
 **The worker** is the case worth stating here, because it is the one that
 reaches this code rather than the web layer. A site woken by a push has no

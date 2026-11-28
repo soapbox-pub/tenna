@@ -17,18 +17,19 @@ import java.util.List;
  *
  * <p>A site's {@code window.nostr} acts as whoever is signed in to Tenna, as
  * NIP-07 always has. A client that keeps several accounts of its own, as Din
- * lets websites do, asks for more with {@code requestPublicKey()} and signs as
- * any of them with {@code getSigner(pubkey)}, which keeps acting as that
- * account whatever Tenna switches to. What makes that safe is this record: a
+ * lets websites do, asks for more with {@code connect()} and signs as any of
+ * them with the signer that gives it or {@code getSigner(pubkey)}, which keep
+ * acting as that account whatever Tenna switches to. What makes that safe is this record: a
  * site can only be pinned to an account it was given.
  *
  * <p>A site holds an account once it has been told it: by being opened while
  * that account was Tenna's (its provider is handed the pubkey on the way in,
  * so the site knows it from the first line), or by the user picking it for
- * {@code requestPublicKey()}. Signing out of Tenna takes the account away from
- * every site without touching this, because {@link #holds} asks whether it is
- * still signed in; revoking the site in Settings, or removing it from the
- * wall, takes it away here.
+ * {@code connect()}. Signing out of Tenna takes the account away from every
+ * site without touching this, because {@link #holds} asks whether it is still
+ * signed in; revoking the site in Settings, the site letting it go with
+ * {@code disconnect(pubkey)}, or removing it from the wall, takes it away
+ * here.
  *
  * <p>Native, rather than the web layer's storage, for the reason the grants
  * themselves are: the site's service worker asks with no WebView anywhere.

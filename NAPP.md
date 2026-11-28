@@ -888,8 +888,8 @@ Treat it as a way to be fresher when the user comes back, not as a clock.
 A site's `window.nostr` is NIP-07, and acts as whoever is signed in to Tenna,
 as NIP-07 always has. A client that keeps several accounts of its own — one
 that lets its user add a second account and switch between them, say — can
-keep acting as each of them whichever account Tenna is on. Tenna has the two
-additions Din gives websites, under the same names, so
+keep acting as each of them whichever account Tenna is on. Tenna has the
+additions Din gives websites, under the same names (NIP-46's `connect`), so
 the same code holds accounts in both:
 
 ```ts
@@ -901,29 +901,38 @@ interface NostrProvider extends NostrSigner {
   nip44: { encrypt(pubkey, plaintext); decrypt(pubkey, ciphertext) }
 
   // Din's additions
-  requestPublicKey(): Promise<string>             // the user gives the site an account
-  getSigner(pubkey: string): Promise<NostrSigner> // pinned to an account the site holds
+  connect(): Promise<NostrSigner>                 // always asks
+  getSigner(pubkey: string): Promise<NostrSigner> // never asks
+  disconnect(pubkey: string): Promise<void>       // never asks
 }
 ```
 
 ```ts
-if ('getSigner' in window.nostr) {
-  const pubkey = await window.nostr.requestPublicKey() // "Add account"
-  const signer = await window.nostr.getSigner(pubkey)  // later, and on every load
+if ('connect' in window.nostr) {
+  const signer = await window.nostr.connect()             // "Add account"
+  save(await signer.getPublicKey())                       // answers at once
+  const again = await window.nostr.getSigner(savedPubkey) // on every later load
+  await window.nostr.disconnect(savedPubkey)              // "Sign out"
 }
 ```
 
 - A site **holds** an account once it has been told it: by being opened while
-  that account was Tenna's, or by `requestPublicKey()`.
-- **`requestPublicKey()`** always asks: a sheet over the site lists the
-  accounts signed in to Tenna, the one it is on picked to begin with, and it
-  resolves with the key of the one chosen. Choosing one the site already holds
-  just returns it.
-- **`getSigner(pubkey)`** never asks. It resolves with a plain NIP-07 signer
-  that always acts as `pubkey`, whatever Tenna switches to, and whose
-  `getPublicKey()` answers at once — or rejects with `NotFoundError` if the
-  site does not hold it. A client keeps the keys it was given and calls this
-  for each one on load.
+  that account was Tenna's, or by `connect()`.
+- **A signer**, from `connect()` or `getSigner(pubkey)`, always acts as its
+  account, whatever Tenna switches to. Its `getPublicKey()` answers at once,
+  without asking, even after the site has let the account go; its other
+  methods then reject with `NotFoundError`.
+- **`connect()`** always asks: a sheet over the site lists the accounts
+  signed in to Tenna, the one it is on picked to begin with, and it resolves
+  with a signer for the one chosen. Choosing one the site already holds is not
+  an error.
+- **`getSigner(pubkey)`** never asks. It resolves with a signer for `pubkey`
+  — or rejects with `NotFoundError` if the site does not hold it. A client
+  keeps the keys it was given and calls this for each one on load.
+- **`disconnect(pubkey)`** never asks. The site stops holding the account,
+  and what it was allowed to do as it is forgotten, as when the user revokes
+  it in Settings → Apps. It resolves whether the site held it or not. Tenna's
+  own account is held again the next time the site is opened as it.
 - What a site may do without asking is remembered per site **and per
   account**, as it always was, and asked about in the same sheet, which says
   whose key it would be.
@@ -973,8 +982,8 @@ self.addEventListener('push', (event) => {
   only once the site has been opened as it — a worker is not how a site learns
   about an account its window was never shown — and reject with
   `NotAllowedError` otherwise. `getSigner(pubkey)` works for any account the
-  site holds.
-- **It cannot be given an account.** `requestPublicKey()` needs an account
+  site holds, and `disconnect(pubkey)` as it does in the window.
+- **It cannot be given an account.** `connect()` needs an account
   picker on screen, and a worker has no screen, so it rejects with
   `NotAllowedError`. Ask from the window; what the window was given, the
   worker holds.
@@ -1357,7 +1366,7 @@ needs in IndexedDB.
 | Cache API | shared by page and worker | shared by the page and its workers, not the extension's worker — see [The Cache API](#the-cache-api) |
 | `napp.fetch` | yes | yes |
 | `share_target` | a sharing shortcut per site, and Tenna | Tenna, which asks which site; a POST is a `fetch` event in the push worker |
-| `window.nostr`'s `getSigner` and `requestPublicKey` | yes | yes |
+| `window.nostr`'s `connect`, `getSigner` and `disconnect` | yes | yes |
 | `self.nostr` | in the worker | absent: the notification extension cannot put a question to anybody |
 | `ongoing` notifications | a [running task](#running-a-task--ongoing-notifications) | an ordinary notification; `'ongoing' in Notification.prototype` is false |
 

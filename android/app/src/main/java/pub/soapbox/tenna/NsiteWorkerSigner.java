@@ -47,7 +47,8 @@ import java.util.concurrent.TimeUnit;
  * having been opened as it; a worker must not be how a site learns of an
  * account its window was never shown. A signer from Din's
  * {@code getSigner(pubkey)} names its account on every call and acts as it if
- * the site holds it. {@code requestPublicKey()} is refused: giving a site an
+ * the site holds it, and {@code disconnect(pubkey)} lets one go.
+ * {@code connect()} is refused: giving a site an
  * account takes a picker on screen, and a worker has none. See
  * {@link NsiteAccounts}. Refusals carry Din's names for them —
  * {@link #NOT_FOUND}, {@link #NOT_ALLOWED}, {@link #TYPE_ERROR} — which the
@@ -284,12 +285,24 @@ final class NsiteWorkerSigner {
             return;
         }
 
-        // Din's two additions to NIP-07, for a client that holds its accounts
+        // Din's additions to NIP-07, for a client that holds its accounts
         // itself. A worker has nobody to show an account picker to, so it
         // cannot be given one; its window can, and what the window was given
         // the worker holds too.
-        if (methodName.equals("requestPublicKey")) {
+        if (methodName.equals("connect")) {
             answer.failed(NOT_ALLOWED + "A service worker cannot ask for an account. Ask from the site's window.");
+            return;
+        }
+        // Letting one go asks nobody, and is done whether the site held it
+        // or not: what Settings' revoke does, its grants for it included.
+        if (methodName.equals("disconnect")) {
+            String pubkey = params.optString("pubkey", "");
+            if (!NsiteAccounts.isPubkey(pubkey)) {
+                answer.failed(TYPE_ERROR + "A valid pubkey is required");
+            } else {
+                SignerAppsPlugin.forgetRequester(context, pubkey, siteId);
+                answer.result(JSONObject.NULL);
+            }
             return;
         }
         if (methodName.equals("getSigner")) {

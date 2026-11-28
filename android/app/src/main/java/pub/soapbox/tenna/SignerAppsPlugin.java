@@ -1,5 +1,6 @@
 package pub.soapbox.tenna;
 
+import android.content.Context;
 import android.util.Base64;
 
 import androidx.annotation.NonNull;
@@ -167,28 +168,37 @@ public class SignerAppsPlugin extends Plugin {
             return;
         }
 
+        forgetRequester(getContext(), account, requesterId);
+        call.resolve();
+    }
+
+    /**
+     * What {@link #forget} does: Settings revoking an application, or a site
+     * letting the account go itself with {@code window.nostr.disconnect}
+     * (from its worker, {@link NsiteWorkerSigner}).
+     */
+    static void forgetRequester(@NonNull Context context, @NonNull String account, @NonNull String requesterId) {
         for (BunkerConnections.Connection connection
-                : BunkerConnections.forAccount(getContext(), account)) {
+                : BunkerConnections.forAccount(context, account)) {
             if (connection.clientPubkey.equals(requesterId)) {
-                BunkerConnections.forget(getContext(), connection.localPubkey);
+                BunkerConnections.forget(context, connection.localPubkey);
             }
         }
 
-        SignerApps.forget(getContext(), account, requesterId);
+        SignerApps.forget(context, account, requesterId);
         // A site revoked in Settings no longer holds the account either, so
         // `getSigner` stops answering for it until the user gives it again.
         if (NsiteOrigins.isSiteId(requesterId)) {
-            NsiteAccounts.release(getContext(), requesterId, account);
+            NsiteAccounts.release(context, requesterId, account);
         }
-        NappPushService.sync(getContext());
-        call.resolve();
+        NappPushService.sync(context);
     }
 
     // ── The accounts a site holds ────────────────────────────────────────────
 
     /**
      * Give a site an account: it was opened as it, or the user picked it for
-     * {@code requestPublicKey()}. See {@link NsiteAccounts}.
+     * {@code connect()}. See {@link NsiteAccounts}.
      */
     @PluginMethod
     public void holdAccount(PluginCall call) {

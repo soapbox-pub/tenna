@@ -4,15 +4,17 @@
  * A site's `window.nostr` acts as whoever is signed in to Tenna, as NIP-07
  * always has. A client that keeps several accounts of its own, as Din lets
  * websites do (Din's docs/window-nostr.md), asks for another with
- * `window.nostr.requestPublicKey()` and signs as any of them with
- * `window.nostr.getSigner(pubkey)`, which keeps acting as that account
- * whatever Tenna switches to. This is what makes that safe: a site can only be
- * pinned to an account it was given.
+ * `window.nostr.connect()` and signs as any of them with the signer that
+ * gives it or `window.nostr.getSigner(pubkey)`, which keep acting as that
+ * account whatever Tenna switches to. This is what makes that safe: a site can
+ * only be pinned to an account it was given.
  *
  * A site holds an account once it has been told it: by being opened while
  * that account was Tenna's (the provider is handed the pubkey on the way in),
- * or by the user picking it for `requestPublicKey()`. An account signed out of
- * Tenna is held by nobody, whatever this says.
+ * or by the user picking it for `connect()`. It lets one go with
+ * `window.nostr.disconnect(pubkey)`, as the user does by revoking it in
+ * Settings. An account signed out of Tenna is held by nobody, whatever this
+ * says.
  *
  * On Android the record is native (`NsiteAccounts.java`), because the site's
  * service worker asks with no WebView anywhere. Elsewhere it is

@@ -756,25 +756,32 @@
   var provider = signer(null);
 
   /*
-   * Din's two additions, for a client that holds its accounts itself.
+   * Din's additions, for a client that holds its accounts itself.
    *
    * `getSigner(pubkey)` resolves without asking with a signer that always acts
    * as that account, whichever account Tenna is on, or rejects with
    * `NotFoundError` when the site was never given it (or it was revoked, or
-   * nobody is signed in as it any more). `requestPublicKey()` gives the site
-   * another account, which takes an account picker on screen: a worker has
-   * none, so it rejects with `NotAllowedError` here and is asked from the
-   * window, whose accounts the worker holds too.
+   * nobody is signed in as it any more). `disconnect(pubkey)` lets one go,
+   * without asking. `connect()` gives the site another account, which takes
+   * an account picker on screen: a worker has none, so it rejects with
+   * `NotAllowedError` here and is asked from the window, whose accounts the
+   * worker holds too.
    */
   provider.getSigner = function (pubkey) {
-    var key = String(pubkey);
+    var key = String(pubkey).toLowerCase();
     return sign('getSigner', { pubkey: key }).then(function () {
       return signer(key);
     });
   };
 
-  provider.requestPublicKey = function () {
-    return sign('requestPublicKey', {});
+  provider.connect = function () {
+    return sign('connect', {}).then(function (picked) {
+      return signer(String(picked));
+    });
+  };
+
+  provider.disconnect = function (pubkey) {
+    return sign('disconnect', { pubkey: String(pubkey).toLowerCase() }).then(function () {});
   };
 
   self.nostr = provider;

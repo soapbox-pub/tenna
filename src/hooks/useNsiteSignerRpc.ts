@@ -27,10 +27,11 @@
  * posted here is the worker's to replace.
  *
  * **Accounts.** `window.nostr` acts as whoever is signed in to Tenna. Din's
- * two additions let a client hold accounts of its own: `requestPublicKey()`
- * has the user give the site another (see `nsiteAccounts`), and a signer from
+ * additions let a client hold accounts of its own: `connect()` has the user
+ * give the site another (see `nsiteAccounts`), a signer from it or from
  * `getSigner(pubkey)` names its account on every call, which is answered as
- * that account if the site still holds it. Refusals are the DOMExceptions Din
+ * that account if the site still holds it, and `disconnect(pubkey)` gives one
+ * back. Refusals are the DOMExceptions Din
  * gives: `NotAllowedError` for a no, `NotFoundError` for an account the site
  * does not hold, `TypeError` for a malformed call.
  */
@@ -53,6 +54,7 @@ import {
 } from '@/lib/nsiteBrowserPermissions';
 
 import {
+  clearNsitePermissions,
   getNsitePermission,
   setNsitePermission,
   type NsitePermissionType,
@@ -97,7 +99,7 @@ export interface NsitePromptState {
    * remembered per site. They share a prompt because they are the same
    * question to the person reading it.
    */
-  type: NsitePermissionType | NsiteBrowserPermissionType | 'requestPublicKey';
+  type: NsitePermissionType | NsiteBrowserPermissionType | 'connect';
   /** For signEvent: the event kind. Null otherwise. */
   kind: number | null;
   /** For signEvent: the unsigned event template. */
@@ -112,7 +114,7 @@ export interface NsitePromptDecision {
   allowed: boolean;
   /** Whether to remember this decision. */
   remember: boolean;
-  /** For `requestPublicKey`: the account the user gave the site. */
+  /** For `connect`: the account the user gave the site. */
   pubkey?: string;
 }
 
@@ -607,6 +609,17 @@ export function useNsiteSignerRpc({
         }
       }
 
+      // The site lets an account go: never asked, and done whether it held
+      // it or not, signed in or not. What it was allowed to do as that
+      // account goes with it, as when the user revokes it in Settings. An
+      // account Tenna is on is held again the next time the site opens as it.
+      if (method === 'nostr.disconnect') {
+        const pubkey = typeof p.pubkey === 'string' ? p.pubkey : '';
+        if (!PUBKEY.test(pubkey)) throw new TypeError('A valid pubkey is required');
+        await clearNsitePermissions(siteId, pubkey);
+        return null;
+      }
+
       // Everything past here is a question about the user's key.
       if (!user) {
         throw notAllowed('Not logged in');
@@ -621,8 +634,9 @@ export function useNsiteSignerRpc({
 
         // The user gives the site one of the accounts signed in to Tenna.
         // Always asks; picking one the site already holds just returns it.
-        case 'nostr.requestPublicKey': {
-          const decision = await showPrompt({ type: 'requestPublicKey', kind: null });
+        // The provider script makes the signer for the key this answers.
+        case 'nostr.connect': {
+          const decision = await showPrompt({ type: 'connect', kind: null });
           const picked = decision.pubkey;
           if (!decision.allowed || !picked || !signedIn.includes(picked)) {
             throw notAllowed();

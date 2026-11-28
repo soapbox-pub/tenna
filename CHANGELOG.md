@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.16.2] - 2026-11-28
+
+Sites that let you use more than one account work the same way in Tenna as
+they do on Din, and when you sign out of an account inside a site, the site
+lets go of it and forgets what you allowed it to do as that account.
+
+### Added
+
+- Signing out of one of your accounts inside a site lets the site give it
+  back, as removing it in Settings → Apps does, and forgets what it was
+  allowed to do as that account.
+
+### Changed
+
+- Sites that let you use more than one account work in Tenna the same way
+  they do on Din, so a site built for Din's newer way of choosing an
+  account works here too.
+
 ## [0.16.1] - 2026-11-23
 
 Allowing a site to send notifications now sticks. Before, pressing Allow
